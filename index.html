@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GeoMath Analyzer — Reconocimiento y Modelado Matemático</title>
+  <title>GeoMath Analyzer v2 — Contornos Continuos y Modelado Matemático</title>
   <script>
     window.MathJax = {
       tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
@@ -41,19 +41,11 @@
       justify-content: space-between;
       gap: 12px;
     }
-    header h1 {
-      margin: 0;
-      font-size: 1.25rem;
-      letter-spacing: -0.01em;
-    }
-    header p {
-      margin: 2px 0 0;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
+    header h1 { margin: 0; font-size: 1.25rem; letter-spacing: -0.01em; }
+    header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
     .app {
       display: grid;
-      grid-template-columns: 320px 1fr 340px;
+      grid-template-columns: 330px 1fr 340px;
       gap: 16px;
       padding: 16px;
       max-width: 1600px;
@@ -70,7 +62,7 @@
     }
     .card h2 {
       margin: 0 0 12px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--accent);
@@ -78,7 +70,7 @@
     .dropzone {
       border: 2px dashed var(--border);
       border-radius: 10px;
-      padding: 18px;
+      padding: 16px;
       text-align: center;
       cursor: pointer;
       background: var(--panel-2);
@@ -88,12 +80,12 @@
       border-color: var(--accent);
       background: rgba(56, 189, 248, 0.08);
     }
-    .dropzone p { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .dropzone p { margin: 6px 0 0; font-size: 0.82rem; color: var(--muted); }
     .preset-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
-      margin-top: 10px;
+      margin-top: 8px;
     }
     button, select {
       background: #0b1220;
@@ -101,7 +93,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 10px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       cursor: pointer;
     }
     button:hover { border-color: var(--accent); }
@@ -117,7 +109,7 @@
       font-weight: 600;
       border-color: var(--accent-2);
     }
-    .control { margin-top: 12px; }
+    .control { margin-top: 10px; }
     .control label {
       display: flex;
       justify-content: space-between;
@@ -149,44 +141,44 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 14px;
-      min-height: 76px;
+      min-height: 78px;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow-x: auto;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
     }
     .stat-row {
       display: flex;
       justify-content: space-between;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       padding: 6px 0;
       border-bottom: 1px solid rgba(51, 65, 85, 0.5);
     }
     .badge {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 2px 10px;
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 600;
       background: rgba(34, 197, 94, 0.15);
       color: var(--accent-2);
     }
-    .checks { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: 0.85rem; }
+    .checks { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: 0.84rem; }
     .checks label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>GeoMath Analyzer</h1>
-      <p>Reconocimiento de contornos en imágenes y modelado con ecuaciones matemáticas en el navegador</p>
+      <h1>GeoMath Analyzer <span style="color:var(--accent);font-weight:400;">v2</span></h1>
+      <p>Agrupación de contornos continuos (componentes conexos) y ajuste automático con origen cartesiano adaptable</p>
     </div>
     <div class="badge">Listo para GitHub Pages</div>
   </header>
 
   <main class="app">
-    <!-- Panel izquierdo: Entrada y preprocesamiento -->
+    <!-- Panel izquierdo -->
     <section class="card">
       <h2>1. Imagen o Escena</h2>
       <div class="dropzone" id="dropzone">
@@ -195,7 +187,7 @@
         <input type="file" id="fileInput" accept="image/*" hidden />
       </div>
 
-      <p style="font-size:0.8rem;color:var(--muted);margin:14px 0 4px;">Escenas geométricas de prueba:</p>
+      <p style="font-size:0.8rem;color:var(--muted);margin:12px 0 4px;">Escenas geométricas de prueba:</p>
       <div class="preset-grid">
         <button data-preset="parabola">Parábola</button>
         <button data-preset="circle">Circunferencia</button>
@@ -205,10 +197,24 @@
         <button data-preset="polygon">Triángulo</button>
       </div>
 
-      <h2 style="margin-top:20px;">2. Detección de Bordes (Sobel)</h2>
+      <h2 style="margin-top:18px;">2. Detección y Contornos</h2>
       <div class="control">
-        <label><span>Umbral de borde</span><span id="threshVal">85</span></label>
+        <label><span>Umbral de borde (Sobel)</span><span id="threshVal">85</span></label>
         <input type="range" id="threshSlider" min="20" max="220" value="85" />
+      </div>
+
+      <div class="control">
+        <label><span>Radio de enlace (continuidad px)</span><span id="linkVal">6</span></label>
+        <input type="range" id="linkSlider" min="2" max="16" value="6" />
+      </div>
+
+      <div class="control">
+        <label><span>Sistema cartesiano</span></label>
+        <select id="frameSelect" style="width:100%;">
+          <option value="adaptive">Adaptable (centrado en la figura)</option>
+          <option value="q1">Primer cuadrante (x ≥ 0, y ≥ 0)</option>
+          <option value="center">Centro fijo de la imagen</option>
+        </select>
       </div>
 
       <div class="control">
@@ -216,8 +222,8 @@
         <select id="modelSelect" style="width:100%;">
           <option value="auto">Automático (Mejor ajuste R²)</option>
           <option value="line">Recta (y = mx + b)</option>
-          <option value="circle">Circunferencia</option>
           <option value="parabola">Parábola (y = ax² + bx + c)</option>
+          <option value="circle">Circunferencia</option>
           <option value="ellipse">Elipse</option>
           <option value="sine">Onda senoidal</option>
           <option value="polygon">Polígono (RDP)</option>
@@ -226,17 +232,18 @@
 
       <div class="checks">
         <label><input type="checkbox" id="showImage" checked /> Mostrar imagen original</label>
-        <label><input type="checkbox" id="showEdges" /> Mostrar bordes detectados</label>
+        <label><input type="checkbox" id="showEdges" /> Mostrar puntos dispersos (ruido)</label>
+        <label><input type="checkbox" id="showChain" checked /> Resaltar contorno continuo unido</label>
         <label><input type="checkbox" id="showGrid" checked /> Mostrar plano cartesiano</label>
         <label><input type="checkbox" id="showFit" checked /> Mostrar curva matemática</label>
       </div>
 
-      <div class="toolbar" style="margin-top:14px;">
+      <div class="toolbar" style="margin-top:12px;">
         <button class="primary" id="analyzeBtn" style="flex:1;">Analizar</button>
       </div>
     </section>
 
-    <!-- Panel central: Lienzo -->
+    <!-- Panel central -->
     <section class="card">
       <h2>Visualización y Simulación</h2>
       <div class="canvas-wrap">
@@ -249,7 +256,7 @@
       </div>
     </section>
 
-    <!-- Panel derecho: Ecuación y parámetros -->
+    <!-- Panel derecho -->
     <section class="card">
       <h2>Ecuación Identificada</h2>
       <div class="eq-box" id="eqBox">Carga una imagen o elige una escena</div>
@@ -257,7 +264,8 @@
       <div style="margin-top:12px;">
         <div class="stat-row"><span>Figura detectada</span><strong id="shapeName">—</strong></div>
         <div class="stat-row"><span>Ajuste (R²)</span><strong id="r2Val">—</strong></div>
-        <div class="stat-row"><span>Puntos de borde</span><strong id="ptsCount">—</strong></div>
+        <div class="stat-row"><span>Contornos hallados</span><strong id="compCount">—</strong></div>
+        <div class="stat-row"><span>Puntos en contorno principal</span><strong id="ptsCount">—</strong></div>
       </div>
 
       <h2 style="margin-top:18px;">Ajuste Fino (Simulación)</h2>
@@ -265,8 +273,8 @@
         <p style="font-size:0.82rem;color:var(--muted);">Los controles aparecerán al analizar una figura.</p>
       </div>
 
-      <div style="margin-top:16px;font-size:0.78rem;color:var(--muted);">
-        Nota: Las coordenadas están en un plano cartesiano centrado en la imagen (unidad = 100 px).
+      <div style="margin-top:14px;font-size:0.78rem;color:var(--muted);">
+        Escala: 100 px = 1 unidad. Al usar <strong>Adaptable</strong> o <strong>Primer cuadrante</strong>, el origen $(0,0)$ se reubica respecto al contorno continuo detectado.
       </div>
     </section>
   </main>
@@ -275,40 +283,46 @@
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const W = canvas.width, H = canvas.height;
-    const SCALE = 100; // 100 px = 1 unit
+    const SCALE = 100;
 
-    // Hidden canvas holding source image
     const srcCanvas = document.createElement('canvas');
     srcCanvas.width = W; srcCanvas.height = H;
     const srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
 
-    let edgePoints = [];
+    let rawEdgePixels = [];
+    let mainChainPx = [];
+    let allComponentsCount = 0;
+    let originPx = { x: W / 2, y: H / 2 };
     let currentModel = null;
     let currentLatex = '';
     let animId = null;
 
-    // UI elements
+    // UI refs
     const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('fileInput');
     const threshSlider = document.getElementById('threshSlider');
     const threshVal = document.getElementById('threshVal');
+    const linkSlider = document.getElementById('linkSlider');
+    const linkVal = document.getElementById('linkVal');
+    const frameSelect = document.getElementById('frameSelect');
     const modelSelect = document.getElementById('modelSelect');
     const showImage = document.getElementById('showImage');
     const showEdges = document.getElementById('showEdges');
+    const showChain = document.getElementById('showChain');
     const showGrid = document.getElementById('showGrid');
     const showFit = document.getElementById('showFit');
     const eqBox = document.getElementById('eqBox');
     const shapeNameEl = document.getElementById('shapeName');
     const r2ValEl = document.getElementById('r2Val');
+    const compCountEl = document.getElementById('compCount');
     const ptsCountEl = document.getElementById('ptsCount');
     const paramSliders = document.getElementById('paramSliders');
 
-    // Coordinate transforms
-    const pxToMath = (px, py) => ({ x: (px - W / 2) / SCALE, y: (H / 2 - py) / SCALE });
-    const mathToPx = (x, y) => ({ px: W / 2 + x * SCALE, py: H / 2 - y * SCALE });
+    const pxToMath = (px, py) => ({ x: (px - originPx.x) / SCALE, y: (originPx.y - py) / SCALE });
+    const mathToPx = (x, y) => ({ px: originPx.x + x * SCALE, py: originPx.y - y * SCALE });
 
-    // Load preset scene
     function drawPreset(type) {
+      originPx = { x: W / 2, y: H / 2 };
       srcCtx.fillStyle = '#0f172a';
       srcCtx.fillRect(0, 0, W, H);
       srcCtx.strokeStyle = '#f8fafc';
@@ -316,10 +330,10 @@
       srcCtx.beginPath();
       if (type === 'parabola') {
         for (let px = 80; px <= W - 80; px += 2) {
-          const { x } = pxToMath(px, 0);
+          const x = (px - W / 2) / SCALE;
           const y = 0.35 * x * x - 1.2;
-          const p = mathToPx(x, y);
-          if (px === 80) srcCtx.moveTo(p.px, p.py); else srcCtx.lineTo(p.px, p.py);
+          const py = H / 2 - y * SCALE;
+          if (px === 80) srcCtx.moveTo(px, py); else srcCtx.lineTo(px, py);
         }
       } else if (type === 'circle') {
         srcCtx.arc(W / 2, H / 2, 130, 0, Math.PI * 2);
@@ -327,27 +341,26 @@
         srcCtx.ellipse(W / 2, H / 2, 190, 110, 0, 0, Math.PI * 2);
       } else if (type === 'sine') {
         for (let px = 40; px <= W - 40; px += 2) {
-          const { x } = pxToMath(px, 0);
+          const x = (px - W / 2) / SCALE;
           const y = 1.1 * Math.sin(1.8 * x);
-          const p = mathToPx(x, y);
-          if (px === 40) srcCtx.moveTo(p.px, p.py); else srcCtx.lineTo(p.px, p.py);
+          const py = H / 2 - y * SCALE;
+          if (px === 40) srcCtx.moveTo(px, py); else srcCtx.lineTo(px, py);
         }
       } else if (type === 'line') {
-        const p1 = mathToPx(-2.6, -1.3), p2 = mathToPx(2.6, 1.5);
-        srcCtx.moveTo(p1.px, p1.py); srcCtx.lineTo(p2.px, p2.py);
+        srcCtx.moveTo(W / 2 - 260, H / 2 + 130);
+        srcCtx.lineTo(W / 2 + 260, H / 2 - 150);
       } else if (type === 'polygon') {
-        const pts = [mathToPx(0, 1.5), mathToPx(-1.7, -1.2), mathToPx(1.7, -1.2)];
-        srcCtx.moveTo(pts[0].px, pts[0].py);
-        srcCtx.lineTo(pts[1].px, pts[1].py);
-        srcCtx.lineTo(pts[2].px, pts[2].py);
+        srcCtx.moveTo(W / 2, H / 2 - 150);
+        srcCtx.lineTo(W / 2 - 170, H / 2 + 120);
+        srcCtx.lineTo(W / 2 + 170, H / 2 + 120);
         srcCtx.closePath();
       }
       srcCtx.stroke();
       analyze();
     }
 
-    // Sobel edge detection
-    function detectEdges(threshold) {
+    // 1. Sobel edge detection in pixel coordinates
+    function detectEdgePixels(threshold) {
       const img = srcCtx.getImageData(0, 0, W, H);
       const d = img.data;
       const gray = new Float32Array(W * H);
@@ -363,14 +376,88 @@
           const gy = -gray[(y - 1) * W + (x - 1)] - 2 * gray[(y - 1) * W + x] - gray[(y - 1) * W + (x + 1)]
                    + gray[(y + 1) * W + (x - 1)] + 2 * gray[(y + 1) * W + x] + gray[(y + 1) * W + (x + 1)];
           if (Math.hypot(gx, gy) > threshold) {
-            pts.push(pxToMath(x, y));
+            pts.push({ x, y });
           }
         }
       }
       return pts;
     }
 
-    // Linear system solver (Gaussian elimination)
+    // 2. Group continuous points using spatial grid BFS (connected components)
+    function extractLargestContour(pixels, linkRadius) {
+      if (pixels.length === 0) return { contour: [], count: 0 };
+      const cell = Math.max(2, linkRadius);
+      const grid = new Map();
+      const key = (cx, cy) => `${cx},${cy}`;
+
+      pixels.forEach((p, idx) => {
+        const cx = Math.floor(p.x / cell), cy = Math.floor(p.y / cell);
+        const k = key(cx, cy);
+        if (!grid.has(k)) grid.set(k, []);
+        grid.get(k).push(idx);
+      });
+
+      const visited = new Uint8Array(pixels.length);
+      const r2 = linkRadius * linkRadius;
+      let bestComp = [];
+      let compCount = 0;
+
+      for (let i = 0; i < pixels.length; i++) {
+        if (visited[i]) continue;
+        compCount++;
+        const queue = [i];
+        visited[i] = 1;
+        const comp = [];
+
+        while (queue.length > 0) {
+          const cur = queue.pop();
+          const p = pixels[cur];
+          comp.push(p);
+          const cx = Math.floor(p.x / cell), cy = Math.floor(p.y / cell);
+          for (let dx = -1; dx <= 1; dx++) {
+            for (let dy = -1; dy <= 1; dy++) {
+              const bucket = grid.get(key(cx + dx, cy + dy));
+              if (!bucket) continue;
+              for (const nIdx of bucket) {
+                if (visited[nIdx]) continue;
+                const q = pixels[nIdx];
+                if ((p.x - q.x) ** 2 + (p.y - q.y) ** 2 <= r2) {
+                  visited[nIdx] = 1;
+                  queue.push(nIdx);
+                }
+              }
+            }
+          }
+        }
+        if (comp.length > bestComp.length) bestComp = comp;
+      }
+
+      return { contour: bestComp, count: compCount };
+    }
+
+    // 3. Order points along the contour using nearest-neighbor chaining for visual continuity
+    function orderContourChain(pts) {
+      if (pts.length <= 2) return pts;
+      const sample = pts.length > 650 ? pts.filter((_, i) => i % Math.ceil(pts.length / 650) === 0) : [...pts];
+      const used = new Uint8Array(sample.length);
+      const chain = [sample[0]];
+      used[0] = 1;
+      for (let step = 1; step < sample.length; step++) {
+        const last = chain[chain.length - 1];
+        let bestIdx = -1, bestD = Infinity;
+        for (let i = 0; i < sample.length; i++) {
+          if (used[i]) continue;
+          const d = (last.x - sample[i].x) ** 2 + (last.y - sample[i].y) ** 2;
+          if (d < bestD) { bestD = d; bestIdx = i; }
+        }
+        if (bestIdx === -1 || bestD > 900) break; // stop jumping across gaps
+        used[bestIdx] = 1;
+        chain.push(sample[bestIdx]);
+      }
+      return chain;
+    }
+
+    // Linear solver
     function solveLinear(A, b) {
       const n = b.length;
       const M = A.map((row, i) => [...row, b[i]]);
@@ -393,7 +480,7 @@
       return x;
     }
 
-    // Fitting functions
+    // Mathematical models
     function fitLine(pts) {
       const n = pts.length; if (n < 2) return null;
       let sx = 0, sy = 0, sxx = 0, sxy = 0;
@@ -435,7 +522,6 @@
 
     function fitCircle(pts) {
       const n = pts.length; if (n < 3) return null;
-      // Solve x^2 + y^2 = Dx + Ey + F
       let A = [[0,0,0],[0,0,0],[0,0,0]], B = [0,0,0];
       for (const p of pts) {
         const row = [p.x, p.y, 1];
@@ -449,7 +535,7 @@
       if (!sol) return null;
       const h = sol[0] / 2, k = sol[1] / 2;
       const r2raw = sol[2] + h * h + k * k;
-      if (r2raw <= 0) return null;
+      if (r2raw <= 0 || r2raw > 100) return null;
       const r = Math.sqrt(r2raw);
       let err = 0;
       for (const p of pts) err += (Math.hypot(p.x - h, p.y - k) - r) ** 2;
@@ -523,7 +609,7 @@
         }
         if (far) hull.push(far);
       }
-      return { type: 'polygon', name: 'Polígono aproximado', params: { sides: hull.length, cx, cy, hull }, r2: 0.72 };
+      return { type: 'polygon', name: 'Polígono aproximado', params: { sides: hull.length, cx, cy, hull }, r2: 0.65 };
     }
 
     function formatLatex(model) {
@@ -544,7 +630,8 @@
       eqBox.innerHTML = `$$${currentLatex}$$`;
       shapeNameEl.textContent = currentModel.name;
       r2ValEl.textContent = (currentModel.r2 * 100).toFixed(1) + '%';
-      ptsCountEl.textContent = edgePoints.length;
+      compCountEl.textContent = allComponentsCount;
+      ptsCountEl.textContent = mainChainPx.length;
       if (window.MathJax && MathJax.typesetPromise) {
         MathJax.typesetPromise([eqBox]).catch(() => {});
       }
@@ -557,11 +644,11 @@
         return;
       }
       const specs = {
-        line: [['m', 'Pendiente (m)', -4, 4, 0.05], ['b', 'Intersección (b)', -2, 2, 0.05]],
-        parabola: [['a', 'Apertura (a)', -2, 2, 0.05], ['b', 'Lineal (b)', -3, 3, 0.05], ['c', 'Desplaz. (c)', -2.2, 2.2, 0.05]],
-        circle: [['h', 'Centro X (h)', -2.5, 2.5, 0.05], ['k', 'Centro Y (k)', -2, 2, 0.05], ['r', 'Radio (r)', 0.2, 2.2, 0.05]],
-        ellipse: [['h', 'Centro X (h)', -2, 2, 0.05], ['k', 'Centro Y (k)', -2, 2, 0.05], ['a', 'Semieje a', 0.2, 2.8, 0.05], ['b', 'Semieje b', 0.2, 2.2, 0.05]],
-        sine: [['A', 'Amplitud (A)', 0.1, 2.2, 0.05], ['w', 'Frecuencia (ω)', 0.3, 4, 0.05], ['phi', 'Fase (φ)', -3.14, 3.14, 0.05], ['d', 'Desplaz. (d)', -1.5, 1.5, 0.05]]
+        line: [['m', 'Pendiente (m)', -4, 4, 0.05], ['b', 'Intersección (b)', -3, 3, 0.05]],
+        parabola: [['a', 'Apertura (a)', -2, 2, 0.05], ['b', 'Lineal (b)', -3, 3, 0.05], ['c', 'Desplaz. (c)', -3, 3, 0.05]],
+        circle: [['h', 'Centro X (h)', -3, 4, 0.05], ['k', 'Centro Y (k)', -3, 4, 0.05], ['r', 'Radio (r)', 0.2, 2.5, 0.05]],
+        ellipse: [['h', 'Centro X (h)', -3, 4, 0.05], ['k', 'Centro Y (k)', -3, 4, 0.05], ['a', 'Semieje a', 0.2, 3, 0.05], ['b', 'Semieje b', 0.2, 2.5, 0.05]],
+        sine: [['A', 'Amplitud (A)', 0.1, 2.5, 0.05], ['w', 'Frecuencia (ω)', 0.3, 4, 0.05], ['phi', 'Fase (φ)', -3.14, 3.14, 0.05], ['d', 'Desplaz. (d)', -2, 3, 0.05]]
       };
       for (const [key, label, min, max, step] of specs[currentModel.type]) {
         const div = document.createElement('div');
@@ -584,23 +671,38 @@
       ctx.fillRect(0, 0, W, H);
       if (showImage.checked) ctx.drawImage(srcCanvas, 0, 0);
 
+      // Cartesian grid around current originPx
       if (showGrid.checked) {
-        ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+        ctx.strokeStyle = 'rgba(148,163,184,0.16)';
         ctx.lineWidth = 1;
-        for (let x = W / 2 % SCALE; x < W; x += SCALE) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-        for (let y = H / 2 % SCALE; y < H; y += SCALE) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-        ctx.strokeStyle = 'rgba(56,189,248,0.5)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+        for (let x = ((originPx.x % SCALE) + SCALE) % SCALE; x < W; x += SCALE) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+        }
+        for (let y = ((originPx.y % SCALE) + SCALE) % SCALE; y < H; y += SCALE) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+        ctx.strokeStyle = 'rgba(56,189,248,0.65)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(0, originPx.y); ctx.lineTo(W, originPx.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(originPx.x, 0); ctx.lineTo(originPx.x, H); ctx.stroke();
+        // Origin dot
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(originPx.x, originPx.y, 4, 0, Math.PI * 2); ctx.fill();
       }
 
       if (showEdges.checked) {
-        ctx.fillStyle = '#f59e0b';
-        for (const p of edgePoints) {
-          const c = mathToPx(p.x, p.y);
-          ctx.fillRect(c.px - 1, c.py - 1, 2, 2);
-        }
+        ctx.fillStyle = 'rgba(245,158,11,0.5)';
+        for (const p of rawEdgePixels) ctx.fillRect(p.x - 1, p.y - 1, 2, 2);
+      }
+
+      if (showChain.checked && mainChainPx.length > 1) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        mainChainPx.forEach((p, i) => {
+          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        });
+        ctx.stroke();
       }
 
       if (showFit.checked && currentModel) {
@@ -638,24 +740,58 @@
 
     function analyze() {
       const thresh = parseInt(threshSlider.value, 10);
-      edgePoints = detectEdges(thresh);
-      const sample = edgePoints.length > 900 ? edgePoints.filter((_, i) => i % Math.ceil(edgePoints.length / 900) === 0) : edgePoints;
-      const mode = modelSelect.value;
+      const linkRadius = parseInt(linkSlider.value, 10);
+      rawEdgePixels = detectEdgePixels(thresh);
 
-      if (sample.length < 3) {
+      const { contour, count } = extractLargestContour(rawEdgePixels, linkRadius);
+      allComponentsCount = count;
+      mainChainPx = orderContourChain(contour);
+
+      if (contour.length < 5) {
         currentModel = null;
-        eqBox.textContent = 'No se detectaron suficientes bordes. Baja el umbral.';
+        eqBox.textContent = 'No se encontró un contorno continuo. Baja el umbral o aumenta el radio de enlace.';
+        compCountEl.textContent = count;
+        ptsCountEl.textContent = contour.length;
         renderScene(1);
         return;
       }
 
+      // Update Cartesian origin according to selected frame mode
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const p of contour) {
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+      const frameMode = frameSelect.value;
+      if (frameMode === 'adaptive') {
+        originPx = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
+      } else if (frameMode === 'q1') {
+        originPx = { x: Math.max(20, minX - 10), y: Math.min(H - 20, maxY + 10) };
+      } else {
+        originPx = { x: W / 2, y: H / 2 };
+      }
+
+      const sampleMath = contour
+        .filter((_, i) => i % Math.max(1, Math.floor(contour.length / 700)) === 0)
+        .map(p => pxToMath(p.x, p.y));
+
+      const mode = modelSelect.value;
       if (mode === 'auto') {
-        const candidates = [fitLine(sample), fitParabola(sample), fitCircle(sample), fitEllipse(sample), fitSine(sample), fitPolygon(sample)].filter(Boolean);
+        const candidates = [
+          fitLine(sampleMath),
+          fitParabola(sampleMath),
+          fitCircle(sampleMath),
+          fitEllipse(sampleMath),
+          fitSine(sampleMath),
+          fitPolygon(sampleMath)
+        ].filter(Boolean);
         candidates.sort((a, b) => b.r2 - a.r2);
         currentModel = candidates[0];
       } else {
         const map = { line: fitLine, parabola: fitParabola, circle: fitCircle, ellipse: fitEllipse, sine: fitSine, polygon: fitPolygon };
-        currentModel = map[mode](sample);
+        currentModel = map[mode](sampleMath);
       }
 
       renderEquation();
@@ -690,14 +826,15 @@
       reader.readAsDataURL(file);
     }
 
-    document.querySelectorAll('[data-preset]').forEach(btn => {
-      btn.addEventListener('click', () => drawPreset(btn.dataset.preset));
-    });
+    document.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => drawPreset(btn.dataset.preset)));
     threshSlider.addEventListener('input', () => { threshVal.textContent = threshSlider.value; });
     threshSlider.addEventListener('change', analyze);
+    linkSlider.addEventListener('input', () => { linkVal.textContent = linkSlider.value; });
+    linkSlider.addEventListener('change', analyze);
+    frameSelect.addEventListener('change', analyze);
     modelSelect.addEventListener('change', analyze);
     document.getElementById('analyzeBtn').addEventListener('click', analyze);
-    [showImage, showEdges, showGrid, showFit].forEach(cb => cb.addEventListener('change', () => renderScene(1)));
+    [showImage, showEdges, showChain, showGrid, showFit].forEach(cb => cb.addEventListener('change', () => renderScene(1)));
 
     document.getElementById('animateBtn').addEventListener('click', () => {
       if (!currentModel) return;
@@ -719,12 +856,11 @@
 
     document.getElementById('downloadBtn').addEventListener('click', () => {
       const a = document.createElement('a');
-      a.download = 'geomath-resultado.png';
+      a.download = 'geomath-v2-resultado.png';
       a.href = canvas.toDataURL('image/png');
       a.click();
     });
 
-    // Initial scene
     drawPreset('parabola');
   </script>
 </body>
