@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GeoMath Analyzer v2 — Contornos Continuos y Modelado Matemático</title>
+  <title>GeoMath Analyzer v3 — Ajuste Funcional y Aproximación de Contornos</title>
   <script>
     window.MathJax = {
       tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
@@ -45,10 +45,10 @@
     header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
     .app {
       display: grid;
-      grid-template-columns: 330px 1fr 340px;
+      grid-template-columns: 330px 1fr 360px;
       gap: 16px;
       padding: 16px;
-      max-width: 1600px;
+      max-width: 1620px;
       margin: 0 auto;
     }
     @media (max-width: 1180px) {
@@ -141,12 +141,12 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 14px;
-      min-height: 78px;
+      min-height: 82px;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow-x: auto;
-      font-size: 1.02rem;
+      font-size: 0.98rem;
     }
     .stat-row {
       display: flex;
@@ -164,6 +164,16 @@
       background: rgba(34, 197, 94, 0.15);
       color: var(--accent-2);
     }
+    .fallback-note {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      font-size: 0.8rem;
+      display: none;
+    }
     .checks { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: 0.84rem; }
     .checks label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
   </style>
@@ -171,8 +181,8 @@
 <body>
   <header>
     <div>
-      <h1>GeoMath Analyzer <span style="color:var(--accent);font-weight:400;">v2</span></h1>
-      <p>Agrupación de contornos continuos (componentes conexos) y ajuste automático con origen cartesiano adaptable</p>
+      <h1>GeoMath Analyzer <span style="color:var(--accent);font-weight:400;">v3</span></h1>
+      <p>Modelado matemático del contorno continuo unido con ajuste polinómico, analítico y línea aproximada de respaldo</p>
     </div>
     <div class="badge">Listo para GitHub Pages</div>
   </header>
@@ -193,11 +203,11 @@
         <button data-preset="circle">Circunferencia</button>
         <button data-preset="ellipse">Elipse</button>
         <button data-preset="sine">Onda Senoidal</button>
+        <button data-preset="cubic">Cúbica (S)</button>
         <button data-preset="line">Recta</button>
-        <button data-preset="polygon">Triángulo</button>
       </div>
 
-      <h2 style="margin-top:18px;">2. Detección y Contornos</h2>
+      <h2 style="margin-top:18px;">2. Detección y Contorno</h2>
       <div class="control">
         <label><span>Umbral de borde (Sobel)</span><span id="threshVal">85</span></label>
         <input type="range" id="threshSlider" min="20" max="220" value="85" />
@@ -220,13 +230,14 @@
       <div class="control">
         <label><span>Modelo matemático</span></label>
         <select id="modelSelect" style="width:100%;">
-          <option value="auto">Automático (Mejor ajuste R²)</option>
+          <option value="auto">Automático (Mejor función o línea aprox.)</option>
           <option value="line">Recta (y = mx + b)</option>
-          <option value="parabola">Parábola (y = ax² + bx + c)</option>
+          <option value="parabola">Parábola (grado 2)</option>
+          <option value="cubic">Polinomio cúbico (grado 3)</option>
           <option value="circle">Circunferencia</option>
           <option value="ellipse">Elipse</option>
           <option value="sine">Onda senoidal</option>
-          <option value="polygon">Polígono (RDP)</option>
+          <option value="approx">Línea aproximada (suavizada)</option>
         </select>
       </div>
 
@@ -235,7 +246,7 @@
         <label><input type="checkbox" id="showEdges" /> Mostrar puntos dispersos (ruido)</label>
         <label><input type="checkbox" id="showChain" checked /> Resaltar contorno continuo unido</label>
         <label><input type="checkbox" id="showGrid" checked /> Mostrar plano cartesiano</label>
-        <label><input type="checkbox" id="showFit" checked /> Mostrar curva matemática</label>
+        <label><input type="checkbox" id="showFit" checked /> Mostrar función / línea aproximada</label>
       </div>
 
       <div class="toolbar" style="margin-top:12px;">
@@ -258,14 +269,17 @@
 
     <!-- Panel derecho -->
     <section class="card">
-      <h2>Ecuación Identificada</h2>
+      <h2>Función / Ecuación del Contorno</h2>
       <div class="eq-box" id="eqBox">Carga una imagen o elige una escena</div>
+      <div class="fallback-note" id="fallbackNote">
+        Ninguna ecuación elemental superó el 68% de ajuste. Se muestra una <strong>línea aproximada suavizada</strong> adaptada directamente al contorno unido.
+      </div>
 
       <div style="margin-top:12px;">
-        <div class="stat-row"><span>Figura detectada</span><strong id="shapeName">—</strong></div>
+        <div class="stat-row"><span>Modelo elegido</span><strong id="shapeName">—</strong></div>
         <div class="stat-row"><span>Ajuste (R²)</span><strong id="r2Val">—</strong></div>
         <div class="stat-row"><span>Contornos hallados</span><strong id="compCount">—</strong></div>
-        <div class="stat-row"><span>Puntos en contorno principal</span><strong id="ptsCount">—</strong></div>
+        <div class="stat-row"><span>Puntos en contorno unido</span><strong id="ptsCount">—</strong></div>
       </div>
 
       <h2 style="margin-top:18px;">Ajuste Fino (Simulación)</h2>
@@ -274,7 +288,7 @@
       </div>
 
       <div style="margin-top:14px;font-size:0.78rem;color:var(--muted);">
-        Escala: 100 px = 1 unidad. Al usar <strong>Adaptable</strong> o <strong>Primer cuadrante</strong>, el origen $(0,0)$ se reubica respecto al contorno continuo detectado.
+        El ajuste se calcula <strong>exclusivamente sobre el contorno continuo unido</strong> (celeste). Si el contorno es muy complejo, la app cambia automáticamente a una línea aproximada por tramos (verde).
       </div>
     </section>
   </main>
@@ -312,6 +326,7 @@
     const showGrid = document.getElementById('showGrid');
     const showFit = document.getElementById('showFit');
     const eqBox = document.getElementById('eqBox');
+    const fallbackNote = document.getElementById('fallbackNote');
     const shapeNameEl = document.getElementById('shapeName');
     const r2ValEl = document.getElementById('r2Val');
     const compCountEl = document.getElementById('compCount');
@@ -346,20 +361,22 @@
           const py = H / 2 - y * SCALE;
           if (px === 40) srcCtx.moveTo(px, py); else srcCtx.lineTo(px, py);
         }
+      } else if (type === 'cubic') {
+        for (let px = 90; px <= W - 90; px += 2) {
+          const x = (px - W / 2) / SCALE;
+          const y = 0.35 * x * x * x - 0.9 * x;
+          const py = H / 2 - y * SCALE;
+          if (px === 90) srcCtx.moveTo(px, py); else srcCtx.lineTo(px, py);
+        }
       } else if (type === 'line') {
         srcCtx.moveTo(W / 2 - 260, H / 2 + 130);
         srcCtx.lineTo(W / 2 + 260, H / 2 - 150);
-      } else if (type === 'polygon') {
-        srcCtx.moveTo(W / 2, H / 2 - 150);
-        srcCtx.lineTo(W / 2 - 170, H / 2 + 120);
-        srcCtx.lineTo(W / 2 + 170, H / 2 + 120);
-        srcCtx.closePath();
       }
       srcCtx.stroke();
       analyze();
     }
 
-    // 1. Sobel edge detection in pixel coordinates
+    // 1. Sobel edge detection
     function detectEdgePixels(threshold) {
       const img = srcCtx.getImageData(0, 0, W, H);
       const d = img.data;
@@ -375,21 +392,18 @@
                    - gray[(y + 1) * W + (x - 1)] + gray[(y + 1) * W + (x + 1)];
           const gy = -gray[(y - 1) * W + (x - 1)] - 2 * gray[(y - 1) * W + x] - gray[(y - 1) * W + (x + 1)]
                    + gray[(y + 1) * W + (x - 1)] + 2 * gray[(y + 1) * W + x] + gray[(y + 1) * W + (x + 1)];
-          if (Math.hypot(gx, gy) > threshold) {
-            pts.push({ x, y });
-          }
+          if (Math.hypot(gx, gy) > threshold) pts.push({ x, y });
         }
       }
       return pts;
     }
 
-    // 2. Group continuous points using spatial grid BFS (connected components)
+    // 2. Extract largest connected component (BFS)
     function extractLargestContour(pixels, linkRadius) {
       if (pixels.length === 0) return { contour: [], count: 0 };
       const cell = Math.max(2, linkRadius);
       const grid = new Map();
       const key = (cx, cy) => `${cx},${cy}`;
-
       pixels.forEach((p, idx) => {
         const cx = Math.floor(p.x / cell), cy = Math.floor(p.y / cell);
         const k = key(cx, cy);
@@ -399,8 +413,7 @@
 
       const visited = new Uint8Array(pixels.length);
       const r2 = linkRadius * linkRadius;
-      let bestComp = [];
-      let compCount = 0;
+      let bestComp = [], compCount = 0;
 
       for (let i = 0; i < pixels.length; i++) {
         if (visited[i]) continue;
@@ -408,7 +421,6 @@
         const queue = [i];
         visited[i] = 1;
         const comp = [];
-
         while (queue.length > 0) {
           const cur = queue.pop();
           const p = pixels[cur];
@@ -431,11 +443,10 @@
         }
         if (comp.length > bestComp.length) bestComp = comp;
       }
-
       return { contour: bestComp, count: compCount };
     }
 
-    // 3. Order points along the contour using nearest-neighbor chaining for visual continuity
+    // 3. Order continuous contour chain (nearest-neighbor)
     function orderContourChain(pts) {
       if (pts.length <= 2) return pts;
       const sample = pts.length > 650 ? pts.filter((_, i) => i % Math.ceil(pts.length / 650) === 0) : [...pts];
@@ -450,14 +461,32 @@
           const d = (last.x - sample[i].x) ** 2 + (last.y - sample[i].y) ** 2;
           if (d < bestD) { bestD = d; bestIdx = i; }
         }
-        if (bestIdx === -1 || bestD > 900) break; // stop jumping across gaps
+        if (bestIdx === -1 || bestD > 900) break;
         used[bestIdx] = 1;
         chain.push(sample[bestIdx]);
       }
       return chain;
     }
 
-    // Linear solver
+    // Smooth moving-average line approximation directly from ordered contour
+    function buildSmoothedApprox(chainMath) {
+      const win = Math.max(2, Math.floor(chainMath.length * 0.04));
+      const smoothPts = chainMath.map((_, i) => {
+        let sx = 0, sy = 0, c = 0;
+        for (let j = Math.max(0, i - win); j <= Math.min(chainMath.length - 1, i + win); j++) {
+          sx += chainMath[j].x; sy += chainMath[j].y; c++;
+        }
+        return { x: sx / c, y: sy / c };
+      });
+      return {
+        type: 'approx',
+        name: 'Línea aproximada (suavizada)',
+        params: { smoothPts, segments: Math.max(1, smoothPts.length - 1) },
+        r2: 0.90,
+        isFallback: true
+      };
+    }
+
     function solveLinear(A, b) {
       const n = b.length;
       const M = A.map((row, i) => [...row, b[i]]);
@@ -480,7 +509,6 @@
       return x;
     }
 
-    // Mathematical models
     function fitLine(pts) {
       const n = pts.length; if (n < 2) return null;
       let sx = 0, sy = 0, sxx = 0, sxy = 0;
@@ -491,12 +519,8 @@
       const b = (sy - m * sx) / n;
       const meanY = sy / n;
       let ssRes = 0, ssTot = 0;
-      for (const p of pts) {
-        ssRes += (p.y - (m * p.x + b)) ** 2;
-        ssTot += (p.y - meanY) ** 2;
-      }
-      const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 0;
-      return { type: 'line', name: 'Recta', params: { m, b }, r2 };
+      for (const p of pts) { ssRes += (p.y - (m * p.x + b)) ** 2; ssTot += (p.y - meanY) ** 2; }
+      return { type: 'line', name: 'Recta', params: { m, b }, r2: ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 0 };
     }
 
     function fitParabola(pts) {
@@ -512,20 +536,40 @@
       const [a, b, c] = sol;
       const meanY = sy / n;
       let ssRes = 0, ssTot = 0;
+      for (const p of pts) { ssRes += (p.y - (a * p.x * p.x + b * p.x + c)) ** 2; ssTot += (p.y - meanY) ** 2; }
+      return { type: 'parabola', name: 'Parábola (grado 2)', params: { a, b, c }, r2: ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 0 };
+    }
+
+    function fitCubic(pts) {
+      const n = pts.length; if (n < 5) return null;
+      const deg = 3;
+      const s = new Array(2 * deg + 1).fill(0);
+      const sy = new Array(deg + 1).fill(0);
       for (const p of pts) {
-        ssRes += (p.y - (a * p.x * p.x + b * p.x + c)) ** 2;
-        ssTot += (p.y - meanY) ** 2;
+        let xp = 1;
+        for (let k = 0; k <= 2 * deg; k++) { s[k] += xp; xp *= p.x; }
+        xp = 1;
+        for (let k = 0; k <= deg; k++) { sy[k] += xp * p.y; xp *= p.x; }
       }
-      const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 0;
-      return { type: 'parabola', name: 'Parábola', params: { a, b, c }, r2 };
+      const A = Array.from({ length: 4 }, (_, i) => Array.from({ length: 4 }, (_, j) => s[6 - i - j]));
+      const B = [sy[3], sy[2], sy[1], sy[0]];
+      const sol = solveLinear(A, B);
+      if (!sol) return null;
+      const [a, b, c, d] = sol;
+      const meanY = sy[0] / n;
+      let ssRes = 0, ssTot = 0;
+      for (const p of pts) {
+        const pred = a * p.x ** 3 + b * p.x ** 2 + c * p.x + d;
+        ssRes += (p.y - pred) ** 2; ssTot += (p.y - meanY) ** 2;
+      }
+      return { type: 'cubic', name: 'Polinomio cúbico (grado 3)', params: { a, b, c, d }, r2: ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 0 };
     }
 
     function fitCircle(pts) {
       const n = pts.length; if (n < 3) return null;
       let A = [[0,0,0],[0,0,0],[0,0,0]], B = [0,0,0];
       for (const p of pts) {
-        const row = [p.x, p.y, 1];
-        const rhs = p.x * p.x + p.y * p.y;
+        const row = [p.x, p.y, 1], rhs = p.x * p.x + p.y * p.y;
         for (let i = 0; i < 3; i++) {
           B[i] += row[i] * rhs;
           for (let j = 0; j < 3; j++) A[i][j] += row[i] * row[j];
@@ -539,9 +583,7 @@
       const r = Math.sqrt(r2raw);
       let err = 0;
       for (const p of pts) err += (Math.hypot(p.x - h, p.y - k) - r) ** 2;
-      const rmse = Math.sqrt(err / n);
-      const r2 = Math.max(0, 1 - rmse / Math.max(r, 0.1));
-      return { type: 'circle', name: 'Circunferencia', params: { h, k, r }, r2 };
+      return { type: 'circle', name: 'Circunferencia', params: { h, k, r }, r2: Math.max(0, 1 - Math.sqrt(err / n) / Math.max(r, 0.1)) };
     }
 
     function fitEllipse(pts) {
@@ -556,22 +598,14 @@
       }
       const a = maxX, b = maxY;
       let err = 0;
-      for (const p of pts) {
-        const v = ((p.x - h) / a) ** 2 + ((p.y - k) / b) ** 2;
-        err += (v - 1) ** 2;
-      }
-      const r2 = Math.max(0, 1 - Math.sqrt(err / n));
-      return { type: 'ellipse', name: 'Elipse', params: { h, k, a, b }, r2 };
+      for (const p of pts) err += (((p.x - h) / a) ** 2 + ((p.y - k) / b) ** 2 - 1) ** 2;
+      return { type: 'ellipse', name: 'Elipse', params: { h, k, a, b }, r2: Math.max(0, 1 - Math.sqrt(err / n)) };
     }
 
     function fitSine(pts) {
       const n = pts.length; if (n < 6) return null;
       let meanY = 0, minY = Infinity, maxY = -Infinity;
-      for (const p of pts) {
-        meanY += p.y;
-        if (p.y < minY) minY = p.y;
-        if (p.y > maxY) maxY = p.y;
-      }
+      for (const p of pts) { meanY += p.y; if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y; }
       meanY /= n;
       const A_est = Math.max(0.1, (maxY - minY) / 2);
       let best = { r2: 0, params: { A: A_est, w: 1.5, phi: 0, d: meanY } };
@@ -579,10 +613,7 @@
       for (let w = 0.6; w <= 3.5; w += 0.2) {
         for (let phi = -Math.PI; phi < Math.PI; phi += 0.35) {
           let ssRes = 0;
-          for (const p of pts) {
-            const pred = A_est * Math.sin(w * p.x + phi) + meanY;
-            ssRes += (p.y - pred) ** 2;
-          }
+          for (const p of pts) ssRes += (p.y - (A_est * Math.sin(w * p.x + phi) + meanY)) ** 2;
           const r2 = Math.max(0, 1 - ssRes / ssTot);
           if (r2 > best.r2) best = { r2, params: { A: A_est, w, phi, d: meanY } };
         }
@@ -590,37 +621,16 @@
       return { type: 'sine', name: 'Onda senoidal', params: best.params, r2: best.r2 };
     }
 
-    function fitPolygon(pts) {
-      if (pts.length < 3) return null;
-      const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
-      const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
-      const bins = 6;
-      const hull = [];
-      for (let i = 0; i < bins; i++) {
-        const a0 = -Math.PI + (2 * Math.PI * i) / bins;
-        const a1 = -Math.PI + (2 * Math.PI * (i + 1)) / bins;
-        let far = null, maxD = -1;
-        for (const p of pts) {
-          const ang = Math.atan2(p.y - cy, p.x - cx);
-          if (ang >= a0 && ang < a1) {
-            const d = Math.hypot(p.x - cx, p.y - cy);
-            if (d > maxD) { maxD = d; far = p; }
-          }
-        }
-        if (far) hull.push(far);
-      }
-      return { type: 'polygon', name: 'Polígono aproximado', params: { sides: hull.length, cx, cy, hull }, r2: 0.65 };
-    }
-
     function formatLatex(model) {
       const f = v => Number(v).toFixed(2);
       const p = model.params;
       if (model.type === 'line') return `y = ${f(p.m)}x ${p.b >= 0 ? '+' : '-'} ${f(Math.abs(p.b))}`;
       if (model.type === 'parabola') return `y = ${f(p.a)}x^2 ${p.b >= 0 ? '+' : '-'} ${f(Math.abs(p.b))}x ${p.c >= 0 ? '+' : '-'} ${f(Math.abs(p.c))}`;
+      if (model.type === 'cubic') return `y = ${f(p.a)}x^3 ${p.b >= 0 ? '+' : '-'} ${f(Math.abs(p.b))}x^2 ${p.c >= 0 ? '+' : '-'} ${f(Math.abs(p.c))}x ${p.d >= 0 ? '+' : '-'} ${f(Math.abs(p.d))}`;
       if (model.type === 'circle') return `(x ${p.h >= 0 ? '-' : '+'} ${f(Math.abs(p.h))})^2 + (y ${p.k >= 0 ? '-' : '+'} ${f(Math.abs(p.k))})^2 = ${f(p.r)}^2`;
       if (model.type === 'ellipse') return `\\frac{(x ${p.h >= 0 ? '-' : '+'} ${f(Math.abs(p.h))})^2}{${f(p.a)}^2} + \\frac{(y ${p.k >= 0 ? '-' : '+'} ${f(Math.abs(p.k))})^2}{${f(p.b)}^2} = 1`;
       if (model.type === 'sine') return `y = ${f(p.A)}\\sin(${f(p.w)}x ${p.phi >= 0 ? '+' : '-'} ${f(Math.abs(p.phi))}) ${p.d >= 0 ? '+' : '-'} ${f(Math.abs(p.d))}`;
-      if (model.type === 'polygon') return `\\text{Polígono de } ${p.sides} \\text{ vértices}`;
+      if (model.type === 'approx') return `\\gamma(t) \\approx \\text{Polilínea suavizada de } ${p.segments} \\text{ tramos}`;
       return '';
     }
 
@@ -629,9 +639,10 @@
       currentLatex = formatLatex(currentModel);
       eqBox.innerHTML = `$$${currentLatex}$$`;
       shapeNameEl.textContent = currentModel.name;
-      r2ValEl.textContent = (currentModel.r2 * 100).toFixed(1) + '%';
+      r2ValEl.textContent = currentModel.type === 'approx' ? 'Aprox.' : (currentModel.r2 * 100).toFixed(1) + '%';
       compCountEl.textContent = allComponentsCount;
       ptsCountEl.textContent = mainChainPx.length;
+      fallbackNote.style.display = currentModel.isFallback ? 'block' : 'none';
       if (window.MathJax && MathJax.typesetPromise) {
         MathJax.typesetPromise([eqBox]).catch(() => {});
       }
@@ -639,13 +650,14 @@
 
     function buildSliders() {
       paramSliders.innerHTML = '';
-      if (!currentModel || currentModel.type === 'polygon') {
-        paramSliders.innerHTML = '<p style="font-size:0.82rem;color:var(--muted);">No hay parámetros continuos para este modelo.</p>';
+      if (!currentModel || currentModel.type === 'approx') {
+        paramSliders.innerHTML = '<p style="font-size:0.82rem;color:var(--muted);">La línea aproximada sigue directamente los puntos unidos del contorno.</p>';
         return;
       }
       const specs = {
         line: [['m', 'Pendiente (m)', -4, 4, 0.05], ['b', 'Intersección (b)', -3, 3, 0.05]],
-        parabola: [['a', 'Apertura (a)', -2, 2, 0.05], ['b', 'Lineal (b)', -3, 3, 0.05], ['c', 'Desplaz. (c)', -3, 3, 0.05]],
+        parabola: [['a', 'Cuadrático (a)', -2, 2, 0.05], ['b', 'Lineal (b)', -3, 3, 0.05], ['c', 'Desplaz. (c)', -3, 3, 0.05]],
+        cubic: [['a', 'Cúbico (a)', -1.5, 1.5, 0.02], ['b', 'Cuadrático (b)', -2, 2, 0.05], ['c', 'Lineal (c)', -3, 3, 0.05], ['d', 'Desplaz. (d)', -3, 3, 0.05]],
         circle: [['h', 'Centro X (h)', -3, 4, 0.05], ['k', 'Centro Y (k)', -3, 4, 0.05], ['r', 'Radio (r)', 0.2, 2.5, 0.05]],
         ellipse: [['h', 'Centro X (h)', -3, 4, 0.05], ['k', 'Centro Y (k)', -3, 4, 0.05], ['a', 'Semieje a', 0.2, 3, 0.05], ['b', 'Semieje b', 0.2, 2.5, 0.05]],
         sine: [['A', 'Amplitud (A)', 0.1, 2.5, 0.05], ['w', 'Frecuencia (ω)', 0.3, 4, 0.05], ['phi', 'Fase (φ)', -3.14, 3.14, 0.05], ['d', 'Desplaz. (d)', -2, 3, 0.05]]
@@ -671,7 +683,6 @@
       ctx.fillRect(0, 0, W, H);
       if (showImage.checked) ctx.drawImage(srcCanvas, 0, 0);
 
-      // Cartesian grid around current originPx
       if (showGrid.checked) {
         ctx.strokeStyle = 'rgba(148,163,184,0.16)';
         ctx.lineWidth = 1;
@@ -685,7 +696,6 @@
         ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.moveTo(0, originPx.y); ctx.lineTo(W, originPx.y); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(originPx.x, 0); ctx.lineTo(originPx.x, H); ctx.stroke();
-        // Origin dot
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath(); ctx.arc(originPx.x, originPx.y, 4, 0, Math.PI * 2); ctx.fill();
       }
@@ -699,23 +709,22 @@
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        mainChainPx.forEach((p, i) => {
-          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
-        });
+        mainChainPx.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
         ctx.stroke();
       }
 
       if (showFit.checked && currentModel) {
         ctx.strokeStyle = '#22c55e';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3.2;
         ctx.beginPath();
         const p = currentModel.params;
-        if (currentModel.type === 'line' || currentModel.type === 'parabola' || currentModel.type === 'sine') {
+        if (['line', 'parabola', 'cubic', 'sine'].includes(currentModel.type)) {
           const maxPx = Math.floor(W * progress);
           for (let px = 0; px <= maxPx; px += 2) {
             const x = pxToMath(px, 0).x;
             const y = currentModel.type === 'line' ? p.m * x + p.b
                     : currentModel.type === 'parabola' ? p.a * x * x + p.b * x + p.c
+                    : currentModel.type === 'cubic' ? p.a * x ** 3 + p.b * x ** 2 + p.c * x + p.d
                     : p.A * Math.sin(p.w * x + p.phi) + p.d;
             const c = mathToPx(x, y);
             if (px === 0) ctx.moveTo(c.px, c.py); else ctx.lineTo(c.px, c.py);
@@ -726,13 +735,12 @@
         } else if (currentModel.type === 'ellipse') {
           const c = mathToPx(p.h, p.k);
           ctx.ellipse(c.px, c.py, p.a * SCALE, p.b * SCALE, 0, 0, Math.PI * 2 * progress);
-        } else if (currentModel.type === 'polygon' && p.hull.length > 1) {
-          const count = Math.max(2, Math.floor(p.hull.length * progress));
-          p.hull.slice(0, count).forEach((pt, i) => {
-            const c = mathToPx(pt.x, pt.y);
+        } else if (currentModel.type === 'approx' && p.smoothPts.length > 1) {
+          const count = Math.max(2, Math.floor(p.smoothPts.length * progress));
+          for (let i = 0; i < count; i++) {
+            const c = mathToPx(p.smoothPts[i].x, p.smoothPts[i].y);
             if (i === 0) ctx.moveTo(c.px, c.py); else ctx.lineTo(c.px, c.py);
-          });
-          if (progress >= 0.99) ctx.closePath();
+          }
         }
         ctx.stroke();
       }
@@ -747,18 +755,19 @@
       allComponentsCount = count;
       mainChainPx = orderContourChain(contour);
 
-      if (contour.length < 5) {
+      if (mainChainPx.length < 5) {
         currentModel = null;
-        eqBox.textContent = 'No se encontró un contorno continuo. Baja el umbral o aumenta el radio de enlace.';
+        eqBox.textContent = 'No se encontró un contorno continuo suficiente. Baja el umbral o sube el radio de enlace.';
+        fallbackNote.style.display = 'none';
         compCountEl.textContent = count;
-        ptsCountEl.textContent = contour.length;
+        ptsCountEl.textContent = mainChainPx.length;
         renderScene(1);
         return;
       }
 
-      // Update Cartesian origin according to selected frame mode
+      // Move Cartesian origin
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (const p of contour) {
+      for (const p of mainChainPx) {
         if (p.x < minX) minX = p.x;
         if (p.x > maxX) maxX = p.x;
         if (p.y < minY) minY = p.y;
@@ -773,25 +782,31 @@
         originPx = { x: W / 2, y: H / 2 };
       }
 
-      const sampleMath = contour
-        .filter((_, i) => i % Math.max(1, Math.floor(contour.length / 700)) === 0)
-        .map(p => pxToMath(p.x, p.y));
-
+      // Fit EXCLUSIVELY on the ordered continuous contour points
+      const chainMath = mainChainPx.map(p => pxToMath(p.x, p.y));
       const mode = modelSelect.value;
+
       if (mode === 'auto') {
         const candidates = [
-          fitLine(sampleMath),
-          fitParabola(sampleMath),
-          fitCircle(sampleMath),
-          fitEllipse(sampleMath),
-          fitSine(sampleMath),
-          fitPolygon(sampleMath)
+          fitLine(chainMath),
+          fitParabola(chainMath),
+          fitCubic(chainMath),
+          fitCircle(chainMath),
+          fitEllipse(chainMath),
+          fitSine(chainMath)
         ].filter(Boolean);
         candidates.sort((a, b) => b.r2 - a.r2);
-        currentModel = candidates[0];
+        const best = candidates[0];
+        if (best && best.r2 >= 0.68) {
+          currentModel = best;
+        } else {
+          currentModel = buildSmoothedApprox(chainMath);
+        }
+      } else if (mode === 'approx') {
+        currentModel = buildSmoothedApprox(chainMath);
       } else {
-        const map = { line: fitLine, parabola: fitParabola, circle: fitCircle, ellipse: fitEllipse, sine: fitSine, polygon: fitPolygon };
-        currentModel = map[mode](sampleMath);
+        const map = { line: fitLine, parabola: fitParabola, cubic: fitCubic, circle: fitCircle, ellipse: fitEllipse, sine: fitSine };
+        currentModel = map[mode](chainMath) || buildSmoothedApprox(chainMath);
       }
 
       renderEquation();
@@ -856,7 +871,7 @@
 
     document.getElementById('downloadBtn').addEventListener('click', () => {
       const a = document.createElement('a');
-      a.download = 'geomath-v2-resultado.png';
+      a.download = 'geomath-v3-resultado.png';
       a.href = canvas.toDataURL('image/png');
       a.click();
     });
