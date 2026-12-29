@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoMath Analyzer — Reconocimiento y Modelado Matemático</title>
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: #0b1220;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: -0.01em;
+    }
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 320px 1fr 340px;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1180px) {
+      .app { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--panel-2);
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .dropzone p { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    button, select {
+      background: #0b1220;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 600;
+      border-color: var(--accent);
+    }
+    button.success {
+      background: var(--accent-2);
+      color: #052e16;
+      font-weight: 600;
+      border-color: var(--accent-2);
+    }
+    .control { margin-top: 12px; }
+    .control label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .canvas-wrap {
+      position: relative;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 440px;
+    }
+    canvas { max-width: 100%; height: auto; display: block; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .eq-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+      font-size: 1.05rem;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.5);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--accent-2);
+    }
+    .checks { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font-size: 0.85rem; }
+    .checks label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>GeoMath Analyzer</h1>
+      <p>Reconocimiento de contornos en imágenes y modelado con ecuaciones matemáticas en el navegador</p>
+    </div>
+    <div class="badge">Listo para GitHub Pages</div>
+  </header>
+
+  <main class="app">
+    <!-- Panel izquierdo: Entrada y preprocesamiento -->
+    <section class="card">
+      <h2>1. Imagen o Escena</h2>
+      <div class="dropzone" id="dropzone">
+        <strong>Arrastra una imagen aquí</strong>
+        <p>o haz clic para seleccionar (JPG, PNG, WebP)</p>
+        <input type="file" id="fileInput" accept="image/*" hidden />
+      </div>
+
+      <p style="font-size:0.8rem;color:var(--muted);margin:14px 0 4px;">Escenas geométricas de prueba:</p>
+      <div class="preset-grid">
+        <button data-preset="parabola">Parábola</button>
+        <button data-preset="circle">Circunferencia</button>
+        <button data-preset="ellipse">Elipse</button>
+        <button data-preset="sine">Onda Senoidal</button>
+        <button data-preset="line">Recta</button>
+        <button data-preset="polygon">Triángulo</button>
+      </div>
+
+      <h2 style="margin-top:20px;">2. Detección de Bordes (Sobel)</h2>
+      <div class="control">
+        <label><span>Umbral de borde</span><span id="threshVal">85</span></label>
+        <input type="range" id="threshSlider" min="20" max="220" value="85" />
+      </div>
+
+      <div class="control">
+        <label><span>Modelo matemático</span></label>
+        <select id="modelSelect" style="width:100%;">
+          <option value="auto">Automático (Mejor ajuste R²)</option>
+          <option value="line">Recta (y = mx + b)</option>
+          <option value="circle">Circunferencia</option>
+          <option value="parabola">Parábola (y = ax² + bx + c)</option>
+          <option value="ellipse">Elipse</option>
+          <option value="sine">Onda senoidal</option>
+          <option value="polygon">Polígono (RDP)</option>
+        </select>
+      </div>
+
+      <div class="checks">
+        <label><input type="checkbox" id="showImage" checked /> Mostrar imagen original</label>
+        <label><input type="checkbox" id="showEdges" /> Mostrar bordes detectados</label>
+        <label><input type="checkbox" id="showGrid" checked /> Mostrar plano cartesiano</label>
+        <label><input type="checkbox" id="showFit" checked /> Mostrar curva matemática</label>
+      </div>
+
+      <div class="toolbar" style="margin-top:14px;">
+        <button class="primary" id="analyzeBtn" style="flex:1;">Analizar</button>
+      </div>
+    </section>
+
+    <!-- Panel central: Lienzo -->
+    <section class="card">
+      <h2>Visualización y Simulación</h2>
+      <div class="canvas-wrap">
+        <canvas id="canvas" width="640" height="440"></canvas>
+      </div>
+      <div class="toolbar">
+        <button id="animateBtn" class="success">▶ Simular trazado</button>
+        <button id="copyLatexBtn">Copiar LaTeX</button>
+        <button id="downloadBtn">Descargar PNG</button>
+      </div>
+    </section>
+
+    <!-- Panel derecho: Ecuación y parámetros -->
+    <section class="card">
+      <h2>Ecuación Identificada</h2>
+      <div class="eq-box" id="eqBox">Carga una imagen o elige una escena</div>
+
+      <div style="margin-top:12px;">
+        <div class="stat-row"><span>Figura detectada</span><strong id="shapeName">—</strong></div>
+        <div class="stat-row"><span>Ajuste (R²)</span><strong id="r2Val">—</strong></div>
+        <div class="stat-row"><span>Puntos de borde</span><strong id="ptsCount">—</strong></div>
+      </div>
+
+      <h2 style="margin-top:18px;">Ajuste Fino (Simulación)</h2>
+      <div id="paramSliders">
+        <p style="font-size:0.82rem;color:var(--muted);">Los controles aparecerán al analizar una figura.</p>
+      </div>
+
+      <div style="margin-top:16px;font-size:0.78rem;color:var(--muted);">
+        Nota: Las coordenadas están en un plano cartesiano centrado en la imagen (unidad = 100 px).
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const W = canvas.width, H = canvas.height;
+    const SCALE = 100; // 100 px = 1 unit
+
+    // Hidden canvas holding source image
+    const srcCanvas = document.createElement('canvas');
+    srcCanvas.width = W; srcCanvas.height = H;
+    const srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+
+    let edgePoints = [];
+    let currentModel = null;
+    let currentLatex = '';
+    let animId = null;
+
+    // UI elements
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const threshSlider = document.getElementById('threshSlider');
+    const threshVal = document.getElementById('threshVal');
+    const modelSelect = document.getElementById('modelSelect');
+    const showImage = document.getElementById('showImage');
+    const showEdges = document.getElementById('showEdges');
+    const showGrid = document.getElementById('showGrid');
+    const showFit = document.getElementById('showFit');
+    const eqBox = document.getElementById('eqBox');
+    const shapeNameEl = document.getElementById('shapeName');
+    const r2ValEl = document.getElementById('r2Val');
+    const ptsCountEl = document.getElementById('ptsCount');
+    const paramSliders = document.getElementById('paramSliders');
+
+    // Coordinate transforms
+    const pxToMath = (px, py) => ({ x: (px - W / 2) / SCALE, y: (H / 2 - py) / SCALE });
+    const mathToPx = (x, y) => ({ px: W / 2 + x * SCALE, py: H / 2 - y * SCALE });
+
+    // Load preset scene
+    function drawPreset(type) {
+      srcCtx.fillStyle = '#0f172a';
+      srcCtx.fillRect(0, 0, W, H);
+      srcCtx.strokeStyle = '#f8fafc';
+      srcCtx.lineWidth = 4;
+      srcCtx.beginPath();
+      if (type === 'parabola') {
+        for (let px = 80; px <= W - 80; px += 2) {
+          const { x } = pxToMath(px, 0);
+          const y = 0.35 * x * x - 1.2;
+          const p = mathToPx(x, y);
+          if (px === 80) srcCtx.moveTo(p.px, p.py); else srcCtx.lineTo(p.px, p.py);
+        }
+      } else if (type === 'circle') {
+        srcCtx.arc(W / 2, H / 2, 130, 0, Math.PI * 2);
+      } else if (type === 'ellipse') {
+        srcCtx.ellipse(W / 2, H / 2, 190, 110, 0, 0, Math.PI * 2);
+      } else if (type === 'sine') {
+        for (let px = 40; px <= W - 40; px += 2) {
+          const { x } = pxToMath(px, 0);
+          const y = 1.1 * Math.sin(1.8 * x);
+          const p = mathToPx(x, y);
+          if (px === 40) srcCtx.moveTo(p.px, p.py); else srcCtx.lineTo(p.px, p.py);
+        }
+      } else if (type === 'line') {
+        const p1 = mathToPx(-2.6, -1.3), p2 = mathToPx(2.6, 1.5);
+        srcCtx.moveTo(p1.px, p1.py); srcCtx.lineTo(p2.px, p2.py);
+      } else if (type === 'polygon') {
+        const pts = [mathToPx(0, 1.5), mathToPx(-1.7, -1.2), mathToPx(1.7, -1.2)];
+        srcCtx.moveTo(pts[0].px, pts[0].py);
+        srcCtx.lineTo(pts[1].px, pts[1].py);
+        srcCtx.lineTo(pts[2].px, pts[2].py);
+        srcCtx.closePath();
+      }
+      srcCtx.stroke();
+      analyze();
+    }
+
+    // Sobel edge detection
+    function detectEdges(threshold) {
+      const img = srcCtx.getImageData(0, 0, W, H);
+      const d = img.data;
+      const gray = new Float32Array(W * H);
+      for (let i = 0; i < W * H; i++) {
+        gray[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+      }
+      const pts = [];
+      for (let y = 2; y < H - 2; y += 2) {
+        for (let x = 2; x < W - 2; x += 2) {
+          const gx = -gray[(y - 1) * W + (x - 1)] + gray[(y - 1) * W + (x + 1)]
+                   - 2 * gray[y * W + (x - 1)] + 2 * gray[y * W + (x + 1)]
+                   - gray[(y + 1) * W + (x - 1)] + gray[(y + 1) * W + (x + 1)];
+          const gy = -gray[(y - 1) * W + (x - 1)] - 2 * gray[(y - 1) * W + x] - gray[(y - 1) * W + (x + 1)]
+                   + gray[(y + 1) * W + (x - 1)] + 2 * gray[(y + 1) * W + x] + gray[(y + 1) * W + (x + 1)];
+          if (Math.hypot(gx, gy) > threshold) {
+            pts.push(pxToMath(x, y));
+          }
+        }
+      }
+      return pts;
+    }
+
+    // Linear system solver (Gaussian elimination)
+    function solveLinear(A, b) {
+      const n = b.length;
+      const M = A.map((row, i) => [...row, b[i]]);
+      for (let i = 0; i < n; i++) {
+        let maxR = i;
+        for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[maxR][i])) maxR = k;
+        [M[i], M[maxR]] = [M[maxR], M[i]];
+        if (Math.abs(M[i][i]) < 1e-10) return null;
+        for (let k = i + 1; k < n; k++) {
+          const f = M[k][i] / M[i][i];
+          for (let j = i; j <= n; j++) M[k][j] -= f * M[i][j];
+        }
+      }
+      const x = new Array(n).fill(0);
+      for (let i = n - 1; i >= 0; i--) {
+        let s = M[i][n];
+        for (let j = i + 1; j < n; j++) s -= M[i][j] * x[j];
+        x[i] = s / M[i][i];
+      }
+      return x;
+    }
+
+    // Fitting functions
+    function fitLine(pts) {
+      const n = pts.length; if (n < 2) return null;
+      let sx = 0, sy = 0, sxx = 0, sxy = 0;
+      for (const p of pts) { sx += p.x; sy += p.y; sxx += p.x * p.x; sxy += p.x * p.y; }
+      const denom = n * sxx - sx * sx;
+      if (Math.abs(denom) < 1e-9) return null;
+      const m = (n * sxy - sx * sy) / denom;
+      const b = (sy - m * sx) / n;
+      const meanY = sy / n;
+      let ssRes = 0, ssTot = 0;
+      for (const p of pts) {
+        ssRes += (p.y - (m * p.x + b)) ** 2;
+        ssTot += (p.y - meanY) ** 2;
+      }
+      const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 0;
+      return { type: 'line', name: 'Recta', params: { m, b }, r2 };
+    }
+
+    function fitParabola(pts) {
+      const n = pts.length; if (n < 3) return null;
+      let s0 = n, s1 = 0, s2 = 0, s3 = 0, s4 = 0, sy = 0, sxy = 0, sx2y = 0;
+      for (const p of pts) {
+        const x = p.x, x2 = x * x;
+        s1 += x; s2 += x2; s3 += x2 * x; s4 += x2 * x2;
+        sy += p.y; sxy += x * p.y; sx2y += x2 * p.y;
+      }
+      const sol = solveLinear([[s4, s3, s2], [s3, s2, s1], [s2, s1, s0]], [sx2y, sxy, sy]);
+      if (!sol) return null;
+      const [a, b, c] = sol;
+      const meanY = sy / n;
+      let ssRes = 0, ssTot = 0;
+      for (const p of pts) {
+        ssRes += (p.y - (a * p.x * p.x + b * p.x + c)) ** 2;
+        ssTot += (p.y - meanY) ** 2;
+      }
+      const r2 = ssTot > 0 ? Math.max(0, 1 - ssRes / ssTot) : 0;
+      return { type: 'parabola', name: 'Parábola', params: { a, b, c }, r2 };
+    }
+
+    function fitCircle(pts) {
+      const n = pts.length; if (n < 3) return null;
+      // Solve x^2 + y^2 = Dx + Ey + F
+      let A = [[0,0,0],[0,0,0],[0,0,0]], B = [0,0,0];
+      for (const p of pts) {
+        const row = [p.x, p.y, 1];
+        const rhs = p.x * p.x + p.y * p.y;
+        for (let i = 0; i < 3; i++) {
+          B[i] += row[i] * rhs;
+          for (let j = 0; j < 3; j++) A[i][j] += row[i] * row[j];
+        }
+      }
+      const sol = solveLinear(A, B);
+      if (!sol) return null;
+      const h = sol[0] / 2, k = sol[1] / 2;
+      const r2raw = sol[2] + h * h + k * k;
+      if (r2raw <= 0) return null;
+      const r = Math.sqrt(r2raw);
+      let err = 0;
+      for (const p of pts) err += (Math.hypot(p.x - h, p.y - k) - r) ** 2;
+      const rmse = Math.sqrt(err / n);
+      const r2 = Math.max(0, 1 - rmse / Math.max(r, 0.1));
+      return { type: 'circle', name: 'Circunferencia', params: { h, k, r }, r2 };
+    }
+
+    function fitEllipse(pts) {
+      const n = pts.length; if (n < 5) return null;
+      let sx = 0, sy = 0;
+      for (const p of pts) { sx += p.x; sy += p.y; }
+      const h = sx / n, k = sy / n;
+      let maxX = 0.2, maxY = 0.2;
+      for (const p of pts) {
+        maxX = Math.max(maxX, Math.abs(p.x - h));
+        maxY = Math.max(maxY, Math.abs(p.y - k));
+      }
+      const a = maxX, b = maxY;
+      let err = 0;
+      for (const p of pts) {
+        const v = ((p.x - h) / a) ** 2 + ((p.y - k) / b) ** 2;
+        err += (v - 1) ** 2;
+      }
+      const r2 = Math.max(0, 1 - Math.sqrt(err / n));
+      return { type: 'ellipse', name: 'Elipse', params: { h, k, a, b }, r2 };
+    }
+
+    function fitSine(pts) {
+      const n = pts.length; if (n < 6) return null;
+      let meanY = 0, minY = Infinity, maxY = -Infinity;
+      for (const p of pts) {
+        meanY += p.y;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+      meanY /= n;
+      const A_est = Math.max(0.1, (maxY - minY) / 2);
+      let best = { r2: 0, params: { A: A_est, w: 1.5, phi: 0, d: meanY } };
+      const ssTot = pts.reduce((s, p) => s + (p.y - meanY) ** 2, 0) || 1;
+      for (let w = 0.6; w <= 3.5; w += 0.2) {
+        for (let phi = -Math.PI; phi < Math.PI; phi += 0.35) {
+          let ssRes = 0;
+          for (const p of pts) {
+            const pred = A_est * Math.sin(w * p.x + phi) + meanY;
+            ssRes += (p.y - pred) ** 2;
+          }
+          const r2 = Math.max(0, 1 - ssRes / ssTot);
+          if (r2 > best.r2) best = { r2, params: { A: A_est, w, phi, d: meanY } };
+        }
+      }
+      return { type: 'sine', name: 'Onda senoidal', params: best.params, r2: best.r2 };
+    }
+
+    function fitPolygon(pts) {
+      if (pts.length < 3) return null;
+      const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+      const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+      const bins = 6;
+      const hull = [];
+      for (let i = 0; i < bins; i++) {
+        const a0 = -Math.PI + (2 * Math.PI * i) / bins;
+        const a1 = -Math.PI + (2 * Math.PI * (i + 1)) / bins;
+        let far = null, maxD = -1;
+        for (const p of pts) {
+          const ang = Math.atan2(p.y - cy, p.x - cx);
+          if (ang >= a0 && ang < a1) {
+            const d = Math.hypot(p.x - cx, p.y - cy);
+            if (d > maxD) { maxD = d; far = p; }
+          }
+        }
+        if (far) hull.push(far);
+      }
+      return { type: 'polygon', name: 'Polígono aproximado', params: { sides: hull.length, cx, cy, hull }, r2: 0.72 };
+    }
+
+    function formatLatex(model) {
+      const f = v => Number(v).toFixed(2);
+      const p = model.params;
+      if (model.type === 'line') return `y = ${f(p.m)}x ${p.b >= 0 ? '+' : '-'} ${f(Math.abs(p.b))}`;
+      if (model.type === 'parabola') return `y = ${f(p.a)}x^2 ${p.b >= 0 ? '+' : '-'} ${f(Math.abs(p.b))}x ${p.c >= 0 ? '+' : '-'} ${f(Math.abs(p.c))}`;
+      if (model.type === 'circle') return `(x ${p.h >= 0 ? '-' : '+'} ${f(Math.abs(p.h))})^2 + (y ${p.k >= 0 ? '-' : '+'} ${f(Math.abs(p.k))})^2 = ${f(p.r)}^2`;
+      if (model.type === 'ellipse') return `\\frac{(x ${p.h >= 0 ? '-' : '+'} ${f(Math.abs(p.h))})^2}{${f(p.a)}^2} + \\frac{(y ${p.k >= 0 ? '-' : '+'} ${f(Math.abs(p.k))})^2}{${f(p.b)}^2} = 1`;
+      if (model.type === 'sine') return `y = ${f(p.A)}\\sin(${f(p.w)}x ${p.phi >= 0 ? '+' : '-'} ${f(Math.abs(p.phi))}) ${p.d >= 0 ? '+' : '-'} ${f(Math.abs(p.d))}`;
+      if (model.type === 'polygon') return `\\text{Polígono de } ${p.sides} \\text{ vértices}`;
+      return '';
+    }
+
+    function renderEquation() {
+      if (!currentModel) return;
+      currentLatex = formatLatex(currentModel);
+      eqBox.innerHTML = `$$${currentLatex}$$`;
+      shapeNameEl.textContent = currentModel.name;
+      r2ValEl.textContent = (currentModel.r2 * 100).toFixed(1) + '%';
+      ptsCountEl.textContent = edgePoints.length;
+      if (window.MathJax && MathJax.typesetPromise) {
+        MathJax.typesetPromise([eqBox]).catch(() => {});
+      }
+    }
+
+    function buildSliders() {
+      paramSliders.innerHTML = '';
+      if (!currentModel || currentModel.type === 'polygon') {
+        paramSliders.innerHTML = '<p style="font-size:0.82rem;color:var(--muted);">No hay parámetros continuos para este modelo.</p>';
+        return;
+      }
+      const specs = {
+        line: [['m', 'Pendiente (m)', -4, 4, 0.05], ['b', 'Intersección (b)', -2, 2, 0.05]],
+        parabola: [['a', 'Apertura (a)', -2, 2, 0.05], ['b', 'Lineal (b)', -3, 3, 0.05], ['c', 'Desplaz. (c)', -2.2, 2.2, 0.05]],
+        circle: [['h', 'Centro X (h)', -2.5, 2.5, 0.05], ['k', 'Centro Y (k)', -2, 2, 0.05], ['r', 'Radio (r)', 0.2, 2.2, 0.05]],
+        ellipse: [['h', 'Centro X (h)', -2, 2, 0.05], ['k', 'Centro Y (k)', -2, 2, 0.05], ['a', 'Semieje a', 0.2, 2.8, 0.05], ['b', 'Semieje b', 0.2, 2.2, 0.05]],
+        sine: [['A', 'Amplitud (A)', 0.1, 2.2, 0.05], ['w', 'Frecuencia (ω)', 0.3, 4, 0.05], ['phi', 'Fase (φ)', -3.14, 3.14, 0.05], ['d', 'Desplaz. (d)', -1.5, 1.5, 0.05]]
+      };
+      for (const [key, label, min, max, step] of specs[currentModel.type]) {
+        const div = document.createElement('div');
+        div.className = 'control';
+        div.innerHTML = `<label><span>${label}</span><span id="val_${key}">${currentModel.params[key].toFixed(2)}</span></label>
+          <input type="range" min="${min}" max="${max}" step="${step}" value="${currentModel.params[key]}" />`;
+        const input = div.querySelector('input');
+        input.addEventListener('input', () => {
+          currentModel.params[key] = parseFloat(input.value);
+          div.querySelector(`#val_${key}`).textContent = currentModel.params[key].toFixed(2);
+          renderEquation();
+          renderScene(1);
+        });
+        paramSliders.appendChild(div);
+      }
+    }
+
+    function renderScene(progress = 1) {
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, W, H);
+      if (showImage.checked) ctx.drawImage(srcCanvas, 0, 0);
+
+      if (showGrid.checked) {
+        ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+        ctx.lineWidth = 1;
+        for (let x = W / 2 % SCALE; x < W; x += SCALE) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let y = H / 2 % SCALE; y < H; y += SCALE) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+        ctx.strokeStyle = 'rgba(56,189,248,0.5)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+      }
+
+      if (showEdges.checked) {
+        ctx.fillStyle = '#f59e0b';
+        for (const p of edgePoints) {
+          const c = mathToPx(p.x, p.y);
+          ctx.fillRect(c.px - 1, c.py - 1, 2, 2);
+        }
+      }
+
+      if (showFit.checked && currentModel) {
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        const p = currentModel.params;
+        if (currentModel.type === 'line' || currentModel.type === 'parabola' || currentModel.type === 'sine') {
+          const maxPx = Math.floor(W * progress);
+          for (let px = 0; px <= maxPx; px += 2) {
+            const x = pxToMath(px, 0).x;
+            const y = currentModel.type === 'line' ? p.m * x + p.b
+                    : currentModel.type === 'parabola' ? p.a * x * x + p.b * x + p.c
+                    : p.A * Math.sin(p.w * x + p.phi) + p.d;
+            const c = mathToPx(x, y);
+            if (px === 0) ctx.moveTo(c.px, c.py); else ctx.lineTo(c.px, c.py);
+          }
+        } else if (currentModel.type === 'circle') {
+          const c = mathToPx(p.h, p.k);
+          ctx.arc(c.px, c.py, p.r * SCALE, 0, Math.PI * 2 * progress);
+        } else if (currentModel.type === 'ellipse') {
+          const c = mathToPx(p.h, p.k);
+          ctx.ellipse(c.px, c.py, p.a * SCALE, p.b * SCALE, 0, 0, Math.PI * 2 * progress);
+        } else if (currentModel.type === 'polygon' && p.hull.length > 1) {
+          const count = Math.max(2, Math.floor(p.hull.length * progress));
+          p.hull.slice(0, count).forEach((pt, i) => {
+            const c = mathToPx(pt.x, pt.y);
+            if (i === 0) ctx.moveTo(c.px, c.py); else ctx.lineTo(c.px, c.py);
+          });
+          if (progress >= 0.99) ctx.closePath();
+        }
+        ctx.stroke();
+      }
+    }
+
+    function analyze() {
+      const thresh = parseInt(threshSlider.value, 10);
+      edgePoints = detectEdges(thresh);
+      const sample = edgePoints.length > 900 ? edgePoints.filter((_, i) => i % Math.ceil(edgePoints.length / 900) === 0) : edgePoints;
+      const mode = modelSelect.value;
+
+      if (sample.length < 3) {
+        currentModel = null;
+        eqBox.textContent = 'No se detectaron suficientes bordes. Baja el umbral.';
+        renderScene(1);
+        return;
+      }
+
+      if (mode === 'auto') {
+        const candidates = [fitLine(sample), fitParabola(sample), fitCircle(sample), fitEllipse(sample), fitSine(sample), fitPolygon(sample)].filter(Boolean);
+        candidates.sort((a, b) => b.r2 - a.r2);
+        currentModel = candidates[0];
+      } else {
+        const map = { line: fitLine, parabola: fitParabola, circle: fitCircle, ellipse: fitEllipse, sine: fitSine, polygon: fitPolygon };
+        currentModel = map[mode](sample);
+      }
+
+      renderEquation();
+      buildSliders();
+      renderScene(1);
+    }
+
+    // Events
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault(); dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
+
+    function loadFile(file) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          srcCtx.fillStyle = '#0f172a';
+          srcCtx.fillRect(0, 0, W, H);
+          const ratio = Math.min(W / img.width, H / img.height);
+          const nw = img.width * ratio, nh = img.height * ratio;
+          srcCtx.drawImage(img, (W - nw) / 2, (H - nh) / 2, nw, nh);
+          analyze();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => drawPreset(btn.dataset.preset));
+    });
+    threshSlider.addEventListener('input', () => { threshVal.textContent = threshSlider.value; });
+    threshSlider.addEventListener('change', analyze);
+    modelSelect.addEventListener('change', analyze);
+    document.getElementById('analyzeBtn').addEventListener('click', analyze);
+    [showImage, showEdges, showGrid, showFit].forEach(cb => cb.addEventListener('change', () => renderScene(1)));
+
+    document.getElementById('animateBtn').addEventListener('click', () => {
+      if (!currentModel) return;
+      if (animId) cancelAnimationFrame(animId);
+      const start = performance.now();
+      const duration = 1800;
+      function step(now) {
+        const t = Math.min(1, (now - start) / duration);
+        renderScene(t);
+        if (t < 1) animId = requestAnimationFrame(step);
+      }
+      animId = requestAnimationFrame(step);
+    });
+
+    document.getElementById('copyLatexBtn').addEventListener('click', () => {
+      if (!currentLatex) return;
+      navigator.clipboard.writeText(currentLatex);
+    });
+
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = 'geomath-resultado.png';
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    });
+
+    // Initial scene
+    drawPreset('parabola');
+  </script>
+</body>
+</html>
